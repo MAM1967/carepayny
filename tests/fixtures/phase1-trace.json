@@ -1,0 +1,12 @@
+{
+  "about": "Rows returned by eventsSql() from carepayny_events_preview for 2026-12-14 (New York), after the scripted Phase 1 trace on https://tracking-phase1-verify.carepayny.pages.dev (Dec 14, 2026, 15:49-15:51 UTC). Sent from the browser: 1 home view, 1 calc after editing the hourly rate, 1 directory view, 1 phone tap, 1 map tap, 1 website tap (temporary test link).",
+  "sentFromBrowser": { "view": 2, "calc": 1, "directoryView": 1, "tel": 1, "map": 1, "web": 1 },
+  "rows": [
+    { "e": "view", "page": "/training/programs/", "kind": "", "n": "1" },
+    { "e": "out", "page": "", "kind": "map", "n": "1" },
+    { "e": "out", "page": "", "kind": "tel", "n": "1" },
+    { "e": "calc", "page": "", "kind": "", "n": "1" },
+    { "e": "view", "page": "/", "kind": "", "n": "1" },
+    { "e": "out", "page": "", "kind": "web", "n": "1" }
+  ]
+}

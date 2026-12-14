@@ -90,3 +90,36 @@ test("split-week calc event: status 'split', no year, no rate, gap, stub or flag
   for (const n of ["19.65", "790", "2026", "2027", "12-27", "Dec", "Jan"]) assert.ok(!text.includes(n), `leaked ${n}`);
   assert.equal(sanitize({ e: "copy", lang: "en", status: "split" }).status, "split");
 });
+
+// Phase 1 acceptance (Dec 2026): no event of any type can carry work dates, entered pay,
+// contact details or a visitor ID, even if a page tried to send them.
+test("no event type stores work dates, pay, contact details or visitor IDs", async () => {
+  const bad = {
+    weekStart: "2026-12-06", date: "2026-12-06", from: "12/06/2026",
+    rate: 21.15, pay: "21.15", stubGross: 812.44, regularHours: 47.5,
+    email: "ana@example.com", phone: "212-555-0142", name: "Ana",
+    visitorId: "v-8f3a2c", id: "8f3a2c", uid: "8f3a2c", sessionId: "s-1", cid: "8f3a2c", ip: "203.0.113.7"
+  };
+  const forbidden = ["2026-12-06", "12/06", "21.15", "812", "47.5", "ana@", "555-0142", "Ana", "8f3a2c", "s-1", "203.0.113.7"];
+  const legit = {
+    view: { lang: "en", page: "/training/programs/", returning: "y" },
+    calc: { lang: "en", returning: "n", year: "2026", region: "nyc", employer: "agency", status: "bad" },
+    copy: { lang: "en", status: "ok" },
+    guide: { lang: "en", target: "minimum" },
+    out: { lang: "en", prog: "some-program", kind: "tel" }
+  };
+  for (const e of Object.keys(SCHEMA)) {
+    const ev = sanitize({ e, ...bad, ...legit[e] });
+    const fields = Object.keys(ev).filter((k) => k !== "e");
+    for (const k of fields) assert.ok(k in SCHEMA[e], `${e}: unexpected field ${k}`);
+    const { points, env } = fakeEnv();
+    await onRequestPost({ request: req(JSON.stringify({ e, ...bad, ...legit[e] })), env });
+    assert.equal(points.length, 1, `${e} was written`);
+    const stored = JSON.stringify(points[0]);
+    for (const s of forbidden) assert.ok(!stored.includes(s), `${e} stored ${s}`);
+  }
+  // A real calculator result for a chosen week carries the rules year only, never the dates.
+  const r = computeWeek({ ...input }, R26);
+  const text = JSON.stringify(calcEvent(r, input, { lang: "en", returning: "n", year: 2026 }));
+  assert.ok(!/\d{4}-\d{2}-\d{2}/.test(text), "no ISO date");
+});
