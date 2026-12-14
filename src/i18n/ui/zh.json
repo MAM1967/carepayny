@@ -91,6 +91,8 @@
   "calc.q3.legend": "3. 您这周的工资和工时",
   "calc.week": "这个工作周的第一天",
   "calc.week.hint": "核对的周：{range}。使用哪个标准取决于工作的日期，而不是今天的日期。",
+  "calc.week.missing": "请选择您工作的那一周的第一天。",
+  "calc.week.tooEarly": "本计算器只适用于{date}及以后的工作。",
   "calc.rate": "时薪",
   "calc.regularHours": "正常工时",
   "calc.regularHours.hint": "不包括24小时班",

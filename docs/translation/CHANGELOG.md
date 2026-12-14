@@ -3,6 +3,7 @@
 One line per English change that translations must follow. Newest first.
 Format: `YYYY-MM-DD · page file · what changed · languages updated (es, zh, …) or "pending"`
 
+- 2026-12-14 · ui calc.week.missing, calc.week.tooEarly (new) · calculator messages for a cleared date and a week before the first supported rules (back-translation checked in the same session, not a separate chat) · es, zh, ru
 - 2026-12-14 · ui calc.week, calc.week.hint, status.split, status.split.sub, row.minBefore, row.minFrom, flag.weekSplit, calc.bar.split, summary.week (new); calc.upcoming ("uses them for work done on or after that day") · calculator checks the week worked; warning for a week that crosses a rate change (back-translation checked in the same session, not a separate chat) · es, zh, ru
 
 - 2026-11-24 · pay/legal-help.md · new page: free legal help with unpaid wages by region (first translation, back-translation checked) · es, zh, ru

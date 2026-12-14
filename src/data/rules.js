@@ -124,6 +124,22 @@ export function rulesFor(date = new Date()) {
  * If the week has days under two rule sets (for example, December 27, 2026 to
  * January 2, 2027), `split` is true and `rules` is null: no single rate applies.
  */
+// The first day the calculator covers: the start of the earliest rule set.
+// Work before this date has no rules here, so no result is given for it.
+export const SUPPORTED_FROM = RULESETS[0].startsOn;
+
+/**
+ * Check a work week before any pay is calculated. `start` must be a real date,
+ * and every day of the week must be on or after SUPPORTED_FROM.
+ * Returns { ok: true, week } or { ok: false, error: "missingWeek" | "beforeSupported" }.
+ */
+export function checkWeek(start) {
+  if (!(start instanceof Date) || Number.isNaN(start.getTime())) return { ok: false, error: "missingWeek" };
+  const week = rulesForWeek(start);
+  if (isoDay(week.start) < SUPPORTED_FROM) return { ok: false, error: "beforeSupported", week };
+  return { ok: true, week };
+}
+
 export function rulesForWeek(start = new Date()) {
   const first = new Date(start.getFullYear(), start.getMonth(), start.getDate());
   const end = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 6);

@@ -91,6 +91,8 @@
   "calc.q3.legend": "3. Your pay and hours this week",
   "calc.week": "First day of the work week",
   "calc.week.hint": "Week checked: {range}. The rates used depend on the days worked, not on today's date.",
+  "calc.week.missing": "Choose the first day of the week you worked.",
+  "calc.week.tooEarly": "This calculator only covers work from {date} onward.",
   "calc.rate": "Hourly rate",
   "calc.regularHours": "Regular hours",
   "calc.regularHours.hint": "Not counting 24-hour shifts",

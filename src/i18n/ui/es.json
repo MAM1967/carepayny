@@ -91,6 +91,8 @@
   "calc.q3.legend": "3. Su pago y sus horas esta semana",
   "calc.week": "Primer día de la semana de trabajo",
   "calc.week.hint": "Semana revisada: {range}. Las tarifas dependen de los días trabajados, no de la fecha de hoy.",
+  "calc.week.missing": "Elija el primer día de la semana que trabajó.",
+  "calc.week.tooEarly": "Esta calculadora solo cubre el trabajo desde el {date} en adelante.",
   "calc.rate": "Tarifa por hora",
   "calc.regularHours": "Horas regulares",
   "calc.regularHours.hint": "Sin contar los turnos de 24 horas",

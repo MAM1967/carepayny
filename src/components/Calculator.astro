@@ -1,6 +1,6 @@
 ---
 // The pay calculator, in any site language. All text comes from src/i18n/ui/<lang>.json.
-import { RULES } from "../data/rules.js";
+import { RULES, SUPPORTED_FROM } from "../data/rules.js";
 import { UI, t as tFor, guidePath, dateFor } from "../i18n/index.js";
 import { LOCALES, DEFAULT_LOCALE, localizePath } from "../i18n/locales.js";
 import { fmt } from "../i18n/format.js";
@@ -64,7 +64,7 @@ const html = (key: string, vars = {}) => fmt(strings[key], vars);
         <legend>{t("calc.q3.legend")}</legend>
         <div class="field">
           <label class="q" for="weekStart">{t("calc.week")}</label>
-          <input type="date" id="weekStart">
+          <input type="date" id="weekStart" min={SUPPORTED_FROM}>
           <p class="hint" id="weekHint"></p>
         </div>
         <div class="row">
@@ -162,8 +162,8 @@ const html = (key: string, vars = {}) => fmt(strings[key], vars);
 <script type="application/json" id="calcI18n" set:html={JSON.stringify(pageData)} />
 
 <script>
-import { computeWeek } from "../lib/calc.js";
-import { upcomingRules, rulesForWeek } from "../data/rules.js";
+import { computeForWeek } from "../lib/calc.js";
+import { upcomingRules, SUPPORTED_FROM } from "../data/rules.js";
 import { makeT, localDate } from "../i18n/format.js";
 import { calcEvent, sanitize, send, returningFlag } from "../lib/events.js";
 
@@ -211,10 +211,16 @@ const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
 function defaultWeekStart(today = new Date()) {
   return new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() - 7);
 }
+// The date as typed, or null. A cleared or partial date is never replaced by the default;
+// the default is filled in only on first load and after "Start over".
 function weekStart() {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($("weekStart").value);
-  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : defaultWeekStart();
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getMonth() === +m[2] - 1 ? d : null;
 }
+const [cy, cm, cd] = SUPPORTED_FROM.split("-").map(Number);
+const supportedFrom = new Date(cy, cm - 1, cd);
 const dayFmt = new Intl.DateTimeFormat(intl, { year: "numeric", month: "short", day: "numeric" });
 const weekRange = (wk) => (dayFmt.formatRange ? dayFmt.formatRange(wk.start, wk.end) : `${dayFmt.format(wk.start)} – ${dayFmt.format(wk.end)}`);
 function setDefaultWeek() { $("weekStart").value = isoDay(defaultWeekStart()); }
@@ -252,13 +258,17 @@ function render() {
     shifts24: shifts, sleepMissed: Math.floor(num("sleepMissed")), mealsMissed: Math.floor(num("mealsMissed")),
     livesIn: $("livesIn").checked, stubGross: stubRaw === "" ? null : parseFloat(stubRaw)
   };
-  const wk = rulesForWeek(weekStart());
+  // The week is checked first (src/lib/calc.js). No valid week, no result.
+  const out = computeForWeek(weekStart(), input);
+  if (out.error) return renderNoWeek(out);
+  const wk = out.week;
   const range = weekRange(wk);
   $("weekHint").textContent = t("calc.week.hint", { range });
+  $("copyBtn").disabled = false;
   showRules(wk.after);
   // Split week: hours and overtime don't depend on the rate, so they are computed with
   // the later rules. No rate, total, gap or pay verdict is shown or copied.
-  const r = computeWeek(input, wk.split ? wk.after : wk.rules);
+  const r = out.result;
   lastStatus = wk.split ? "split" : r.status;
   queueCalcEvent(r, input, wk);
   if (wk.split) return renderSplit(r, wk, range);
@@ -300,6 +310,26 @@ function render() {
     ...flags.map((f) => "- " + f.text),
     t("summary.footer")
   ].join("\n");
+}
+
+// No usable week (cleared date, or days before the first rules we have): clear the
+// last result everywhere and show only the message. Nothing to copy, nothing counted.
+function renderNoWeek(out) {
+  clearTimeout(eventTimer);
+  lastStatus = null;
+  lastSummary = "";
+  const msg = out.error === "missingWeek" ? t("calc.week.missing") : t("calc.week.tooEarly", { date: dayFmt.format(supportedFrom) });
+  $("weekHint").textContent = out.week ? t("calc.week.hint", { range: weekRange(out.week) }) : "";
+  const st = $("status");
+  st.className = "status split";
+  st.innerHTML = `<strong>${msg}</strong>`;
+  $("lines").innerHTML = "";
+  $("flags").innerHTML = "";
+  $("resultBar").dataset.status = "split";
+  $("barHeadline").textContent = msg;
+  $("barAmount").textContent = "";
+  $("copyBtn").disabled = true;
+  $("copyMsg").textContent = "";
 }
 
 // A week with days under two rule sets: a clear warning, the two minimums, the hours.
@@ -356,6 +386,7 @@ $("f").addEventListener("input", onEdit);
 $("f").addEventListener("change", onEdit);
 $("f").addEventListener("submit", (e) => e.preventDefault());
 $("copyBtn").addEventListener("click", async () => {
+  if (!lastStatus || !lastSummary) return; // no valid week: nothing to copy or count
   send(sanitize({ e: "copy", lang: LANG, status: lastStatus }));
   try { await navigator.clipboard.writeText(lastSummary); $("copyMsg").textContent = t("calc.copied"); }
   catch { $("copyMsg").textContent = t("calc.copyBlocked"); }
