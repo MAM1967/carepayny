@@ -31,6 +31,7 @@
   "guide.pages": "CDPAP 指南页面",
   "guide.pay.name": "居家护理工资指南",
   "guide.pay.pages": "居家护理工资指南页面",
+  "guide.pay.training.html": "想成为居家保健助理（HHA）吗？<a href=\"{programsUrl}\">查找您附近经批准的培训课程。</a>",
   "guide.training.name": "培训和要求",
   "guide.training.pages": "培训和要求页面",
   "guide.lastChecked": "最后核对：",

@@ -20,6 +20,8 @@ const t = tFor(lang);
 const sectionName = t(section === "cdpap" ? "guide.name" : `guide.${section}.name`);
 const sectionPages = t(section === "cdpap" ? "guide.pages" : `guide.${section}.pages`);
 const homeUrl = localizePath(lang, "/");
+// Pay guide pages end with one link to the training directory in the same language (Phase 2 link test).
+const programsUrl = localizePath(lang, "/training/programs/");
 const sectionUrl = guidePath(lang, "index", section);
 // lastChecked is always written in English ("November 11, 2026") so it parses in every language.
 const modified = isoDate(lastChecked);
@@ -82,6 +84,7 @@ const notPaid = pages.filter((p) => p.slug.startsWith("not-paid/") && !isHub(p.s
       <h1>{title}</h1>
       <p class="checked">{t("guide.lastChecked")} <time datetime={modified}>{shownDate}</time></p>
       <Fragment set:html={bodyHtml} />
+      {section === "pay" && <p class="training-link" data-train-link set:html={fmt(UI[lang]?.["guide.pay.training.html"] ?? UI.en["guide.pay.training.html"], { programsUrl })} />}
       <h2>{t("guide.sources")}</h2>
       <ul class="sources">
         {sources.map((s) => <li><a href={s.url}>{s.label}</a></li>)}
@@ -106,3 +109,20 @@ const notPaid = pages.filter((p) => p.slug.startsWith("not-paid/") && !isHub(p.s
     </nav>
   </div>
 </Base>
+
+<script>
+  // Anonymous count of taps on the training link at the end of a pay guide page (src/lib/events.js).
+  // The note has only the page language and which pay guide page it was. Off when counting is off.
+  import { sanitize, send } from "../lib/events.js";
+  const box = document.querySelector("[data-train-link]");
+  const count = (e: Event) => {
+    const a = (e.target as Element).closest && (e.target as Element).closest("[data-train-link] a");
+    if (!a || document.body.dataset.count !== "1") return;
+    send(sanitize({ e: "train", lang: (document.documentElement.lang || "en").slice(0, 2), from: location.pathname }));
+  };
+  if (box) {
+    box.addEventListener("click", count);
+    // A middle click (open in a new tab) fires "auxclick", not "click".
+    box.addEventListener("auxclick", (e) => { if ((e as MouseEvent).button === 1) count(e); });
+  }
+</script>

@@ -87,3 +87,36 @@ test("the programs page links straight to maps and websites, never through /go/ 
   assert.ok(!/href=\{`\/go\//.test(src), "programs page still builds /go/ links");
   assert.match(src, /href=\{mapUrl\(p\)\}/);
 });
+
+// Phase 2: hand-checked links to programs' own training pages, kept apart from the generated list.
+import VERIFIED from "../src/data/training-program-links.js";
+test("hand-checked program links: few, first-party, tied to a listed program, kept out of the generated list", () => {
+  const ids = Object.keys(VERIFIED);
+  assert.ok(ids.length <= 3, "at most 3 hand-checked links during the link test");
+  const byId = new Map(P.map((p) => [p.id, p]));
+  for (const id of ids) {
+    const v = VERIFIED[id];
+    assert.ok(byId.has(id), `${id} is no longer on the generated list: check the link and move it to the new id`);
+    const u = new URL(v.url);
+    assert.equal(u.protocol, "https:", id);
+    assert.ok(u.hostname === v.host || u.hostname.endsWith("." + v.host), `${id}: link must be on the provider's own site (${v.host})`);
+    assert.match(v.checked, /^[A-Z][a-z]+ \d{1,2}, \d{4}$/, id);
+    assert.ok(v.why && v.why.length > 40, `${id}: say what was checked`);
+    assert.ok(!/opening|enroll now|next class|starts on/i.test(v.why), `${id}: no class-opening claims`);
+    // The program's website link uses the hand-checked page, with the referral tags.
+    const w = new URL(webUrl(byId.get(id)));
+    assert.equal(w.origin + w.pathname, u.origin + u.pathname);
+    assert.equal(w.searchParams.get("utm_source"), "carepayny");
+  }
+  // Three distinct places: never two rows for the same address (the DOH list sometimes spells one
+  // address two ways, e.g. Selfhelp's "520 8th Avenue" and "520 Eighth Avenue").
+  const norm = (p) => `${p.address} ${p.zip}`.toLowerCase().replace(/\beighth\b/g, "8th").replace(/[^a-z0-9]/g, "");
+  assert.equal(new Set(ids.map((id) => norm(byId.get(id)))).size, ids.length, "each hand-checked link is a different place");
+  assert.ok(!webUrl(byId.get("selfhelp-community-services-inc-10018")), "the duplicate Selfhelp Manhattan row stays unlinked");
+  // The generated file holds no websites, so a monthly refresh can't add, change or drop these links.
+  assert.ok(P.every((p) => p.url === null), "generated list must not carry websites");
+  const generated = readFileSync(new URL("../src/data/training-programs.js", import.meta.url), "utf8");
+  for (const id of ids) assert.ok(!generated.includes(VERIFIED[id].url), "verified URL leaked into the generated file");
+  // Programs without a hand-checked link still have no website link.
+  assert.equal(P.filter((p) => webUrl(p)).length, ids.length);
+});

@@ -16,6 +16,12 @@ export const PUBLIC_HOSTS = ["carepayny.com", "www.carepayny.com"];
 // The training directory in any language. /training/ (the guide page) is NOT the directory.
 export const DIRECTORY_PAGE = /^\/(?:(?:es|zh|ru)\/)?training\/programs\/?$/;
 
+// The home care pay guide (/pay/ and its pages) in any language: the pages that carry the
+// training link (Phase 2).
+export const PAY_GUIDE_PAGE = /^\/(?:(?:es|zh|ru)\/)?pay(?:\/[a-z0-9\-/]*)?$/;
+
+export const LANGS = ["en", "es", "zh", "ru"];
+
 // Known bad rows left out of provider-tap totals (owner decision, Nov 21, 2026):
 // a scraper followed /go/ links until the browser-side counting in PR #44 went live.
 // https://github.com/MAM1967/carepayny/pull/44 merged 2026-11-21 11:19 UTC.
@@ -112,14 +118,19 @@ const safe = (s) => {
   return s;
 };
 
-/** Analytics Engine SQL: one row per event type, page (views) and kind (taps). */
+/**
+ * Analytics Engine SQL: one row per event type and its report columns.
+ * page = the viewed page (view) or the pay guide page the training link was tapped on (train);
+ * kind = phone, map or website (out); lang = page language (train).
+ */
 export function eventsSql({ dataset, start, end }) {
   const skip = OUT_EXCLUSIONS.map((x) =>
     ` AND NOT (blob1 = 'out' AND timestamp >= toDateTime('${safe(x.from)}') AND timestamp < toDateTime('${safe(x.to)}'))`).join("");
-  return `SELECT blob1 AS e, if(blob1 = 'view', blob3, '') AS page, if(blob1 = 'out', blob4, '') AS kind, SUM(_sample_interval) AS n` +
+  return `SELECT blob1 AS e, if(blob1 = 'view' OR blob1 = 'train', blob3, '') AS page, if(blob1 = 'out', blob4, '') AS kind,` +
+    ` if(blob1 = 'train', blob2, '') AS lang, SUM(_sample_interval) AS n` +
     ` FROM ${safe(dataset)}` +
     ` WHERE timestamp >= toDateTime('${safe(start)}') AND timestamp < toDateTime('${safe(end)}')${skip}` +
-    ` GROUP BY e, page, kind FORMAT JSON`;
+    ` GROUP BY e, page, kind, lang FORMAT JSON`;
 }
 
 /** Web Analytics GraphQL query (visits by host). Times are ISO UTC. */
@@ -156,6 +167,14 @@ export function buildReport({ from, to, dataset, eventRows, visitGroups, manual 
   };
   taps.total = count((r) => r.e === "out" && ["tel", "map", "web"].includes(r.kind));
   const directoryViews = count((r) => r.e === "view" && DIRECTORY_PAGE.test(r.page));
+  const payGuideViews = count((r) => r.e === "view" && PAY_GUIDE_PAGE.test(r.page));
+  const byLang = Object.fromEntries(LANGS.map((l) => [l, count((r) => r.e === "train" && r.lang === l)]));
+  let bySource = UNAVAILABLE;
+  if (known) {
+    bySource = {};
+    for (const r of eventRows) if (r.e === "train") bySource[r.page] = (bySource[r.page] || 0) + (Number(r.n) || 0);
+  }
+  const trainingLinkTaps = { total: count((r) => r.e === "train"), byLang, bySource };
   let per100;
   if (!known) per100 = { numerator: UNAVAILABLE, denominator: UNAVAILABLE, value: UNAVAILABLE };
   else per100 = {
@@ -173,6 +192,8 @@ export function buildReport({ from, to, dataset, eventRows, visitGroups, manual 
     events: {
       pageViews: count((r) => r.e === "view"),
       calculatorResults: count((r) => r.e === "calc"),
+      payGuideViews,
+      trainingLinkTaps,
       copyResult: count((r) => r.e === "copy"),
       guideLinks: count((r) => r.e === "guide"),
       directoryViews,
@@ -187,7 +208,7 @@ export function buildReport({ from, to, dataset, eventRows, visitGroups, manual 
 
 /** Plain-English Markdown for the weekly review. */
 export function toMarkdown(r) {
-  const e = r.events, t = e.providerTaps, p = e.tapsPer100DirectoryViews;
+  const e = r.events, t = e.providerTaps, p = e.tapsPer100DirectoryViews, tl = e.trainingLinkTaps;
   const zeroNote = (x) => (x === 0 ? " (no events recorded)" : "");
   return [
     `# CarePayNY weekly report: ${r.week.from} to ${r.week.to} (New York time)`,
@@ -202,10 +223,17 @@ export function toMarkdown(r) {
     `- Calculator results (after a person changed an answer): ${e.calculatorResults}${zeroNote(e.calculatorResults)}`,
     `- Copied results: ${e.copyResult}`,
     `- Guide links from a result: ${e.guideLinks}`,
-    `- Training directory views (/training/programs/): ${e.directoryViews}${zeroNote(e.directoryViews)}`,
+    `- Confirmed email sign-ups: ${e.confirmedSignups}`,
+    "",
+    "### Pay guide to training (counts of events, not a path one person took)",
+    `- Pay guide views (/pay/ pages, all languages): ${e.payGuideViews}${zeroNote(e.payGuideViews)}`,
+    `- Taps on the training link: ${tl.total}${zeroNote(tl.total)} (English ${tl.byLang.en}, Spanish ${tl.byLang.es}, Chinese ${tl.byLang.zh}, Russian ${tl.byLang.ru})`,
+    ...(tl.bySource !== UNAVAILABLE && Object.keys(tl.bySource).length
+      ? ["  - By page: " + Object.entries(tl.bySource).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([p, n]) => `${p} ${n}`).join(", ")]
+      : []),
+    `- Training directory views (/training/programs/, all languages): ${e.directoryViews}${zeroNote(e.directoryViews)}`,
     `- Provider taps: ${t.total}${zeroNote(t.total)} (phone ${t.tel}, map ${t.map}, website ${t.web})`,
     `- Taps per 100 directory views: ${p.value} (${p.numerator} taps / ${p.denominator} views)`,
-    `- Confirmed email sign-ups: ${e.confirmedSignups}`,
     "",
     "A phone tap is not a finished call. A map or website tap is not an enrollment.",
     "",
