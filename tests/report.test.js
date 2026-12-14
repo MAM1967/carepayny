@@ -79,3 +79,17 @@ test("New York week boundaries handle daylight saving time", () => {
   // Sunday night in New York is still the same week.
   assert.deepEqual(lastFullWeek(new Date("2026-12-14T03:00:00Z")), { from: "2026-11-30", to: "2026-12-06" });
 });
+
+// Real rows from the Dec 14, 2026 end-to-end trace on a preview deploy (test dataset).
+import { readFileSync } from "node:fs";
+test("end-to-end trace: every scripted browser event lands in the right report category", () => {
+  const fx = JSON.parse(readFileSync(new URL("./fixtures/phase1-trace.json", import.meta.url)));
+  const r = buildReport({ from: "2026-12-14", to: "2026-12-14", dataset: "carepayny_events_preview", eventRows: fx.rows, visitGroups: null });
+  const s = fx.sentFromBrowser;
+  assert.equal(r.events.pageViews, s.view);
+  assert.equal(r.events.calculatorResults, s.calc);
+  assert.equal(r.events.directoryViews, s.directoryView);
+  assert.deepEqual(r.events.providerTaps, { tel: s.tel, map: s.map, web: s.web, total: 3 });
+  assert.deepEqual(r.events.tapsPer100DirectoryViews, { numerator: 3, denominator: 1, value: 300 });
+  assert.equal(r.visits, UNAVAILABLE);
+});
