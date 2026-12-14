@@ -2,7 +2,7 @@
 // test hosts and the known scraper window left out.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildReport, toMarkdown, eventsSql, windowUtc, lastFullWeek, nyMidnightUtc, sumVisits, DIRECTORY_PAGE, UNAVAILABLE } from "../src/lib/report.js";
+import { buildReport, toMarkdown, eventsSql, windowUtc, lastFullWeek, nyMidnightUtc, sumVisits, DIRECTORY_PAGE, PAY_GUIDE_PAGE, UNAVAILABLE } from "../src/lib/report.js";
 
 const week = { from: "2026-12-07", to: "2026-12-13", dataset: "carepayny_events" };
 const rows = [
@@ -92,4 +92,43 @@ test("end-to-end trace: every scripted browser event lands in the right report c
   assert.deepEqual(r.events.providerTaps, { tel: s.tel, map: s.map, web: s.web, total: 3 });
   assert.deepEqual(r.events.tapsPer100DirectoryViews, { numerator: 3, denominator: 1, value: 300 });
   assert.equal(r.visits, UNAVAILABLE);
+});
+
+// Phase 2: pay guide views, training-link taps by language and page, then the directory.
+test("pay guide to training: views, link taps by language and page, directory, provider taps", () => {
+  const rows2 = [
+    { e: "view", page: "/pay/", kind: "", lang: "", n: "6" },
+    { e: "view", page: "/es/pay/overtime/", kind: "", lang: "", n: "3" },
+    { e: "view", page: "/cdpap/help/", kind: "", lang: "", n: "9" },
+    { e: "view", page: "/ru/training/programs/", kind: "", lang: "", n: "2" },
+    { e: "train", page: "/pay/", kind: "", lang: "en", n: "2" },
+    { e: "train", page: "/es/pay/overtime/", kind: "", lang: "es", n: "1" },
+    { e: "out", page: "", kind: "web", lang: "", n: "1" }
+  ];
+  const r = buildReport({ ...week, eventRows: rows2, visitGroups: [] });
+  assert.equal(r.events.payGuideViews, 9);
+  assert.deepEqual(r.events.trainingLinkTaps, { total: 3, byLang: { en: 2, es: 1, zh: 0, ru: 0 }, bySource: { "/pay/": 2, "/es/pay/overtime/": 1 } });
+  assert.equal(r.events.directoryViews, 2);
+  assert.equal(r.events.providerTaps.web, 1);
+  const md = toMarkdown(r);
+  assert.match(md, /Pay guide views \(\/pay\/ pages, all languages\): 9/);
+  assert.match(md, /Taps on the training link: 3 \(English 2, Spanish 1, Chinese 0, Russian 0\)/);
+  assert.match(md, /By page: \/pay\/ 2, \/es\/pay\/overtime\/ 1/);
+  assert.match(md, /not a path one person took/);
+  const failed = buildReport({ ...week, eventRows: null, visitGroups: null });
+  assert.equal(failed.events.payGuideViews, UNAVAILABLE);
+  assert.equal(failed.events.trainingLinkTaps.byLang.ru, UNAVAILABLE);
+  assert.equal(failed.events.trainingLinkTaps.bySource, UNAVAILABLE);
+});
+
+test("pay guide page match covers every language and nothing else", () => {
+  for (const p of ["/pay/", "/pay", "/zh/pay/", "/ru/pay/24-hour-shifts/"]) assert.ok(PAY_GUIDE_PAGE.test(p), p);
+  for (const p of ["/", "/cdpap/pay-rate/", "/payroll/", "/fr/pay/", "/es/cdpap/"]) assert.ok(!PAY_GUIDE_PAGE.test(p), p);
+});
+
+test("SQL returns the language and page of training-link taps", () => {
+  const sql = eventsSql({ dataset: "carepayny_events", ...windowUtc(week) });
+  assert.ok(sql.includes("if(blob1 = 'view' OR blob1 = 'train', blob3, '') AS page"));
+  assert.ok(sql.includes("if(blob1 = 'train', blob2, '') AS lang"));
+  assert.ok(sql.includes("GROUP BY e, page, kind, lang"));
 });

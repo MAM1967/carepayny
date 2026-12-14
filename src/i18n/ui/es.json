@@ -31,6 +31,7 @@
   "guide.pages": "Páginas de la guía de CDPAP",
   "guide.pay.name": "Guía de pago del cuidado en el hogar",
   "guide.pay.pages": "Páginas de la guía de pago del cuidado en el hogar",
+  "guide.pay.training.html": "¿Quiere ser asistente de salud en el hogar (HHA)? <a href=\"{programsUrl}\">Encuentre programas de capacitación aprobados cerca de usted.</a>",
   "guide.training.name": "Capacitación y requisitos",
   "guide.training.pages": "Páginas de capacitación y requisitos",
   "guide.lastChecked": "Última revisión:",

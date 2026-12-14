@@ -31,6 +31,7 @@
   "guide.pages": "CDPAP guide pages",
   "guide.pay.name": "Home care pay guide",
   "guide.pay.pages": "Home care pay guide pages",
+  "guide.pay.training.html": "Looking to become a home health aide? <a href=\"{programsUrl}\">Find approved training programs near you.</a>",
   "guide.training.name": "Training and requirements",
   "guide.training.pages": "Training and requirements pages",
   "guide.lastChecked": "Last checked:",

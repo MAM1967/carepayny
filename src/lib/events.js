@@ -46,6 +46,12 @@ export const SCHEMA = {
     lang: LANGS,
     target: ONE_OF("directHire", "shifts", "minimum", "ppl", "overtime", "wageParity")
   },
+  // A tap on the "find approved training programs" link at the end of a pay guide page
+  // (src/layouts/Guide.astro, Phase 2, Dec 2026). from = the pay guide page it was tapped on.
+  train: {
+    lang: LANGS,
+    from: (x) => (typeof x === "string" && /^\/(?:(?:es|zh|ru)\/)?pay\/[a-z0-9\-/]{0,60}$/.test(x) ? x : undefined)
+  },
   // A tap on a training program's phone, map or website link (/training/programs/).
   // prog is the program's public id from src/data/training-programs.js. Nothing about the person.
   out: {

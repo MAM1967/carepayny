@@ -106,7 +106,8 @@ test("no event type stores work dates, pay, contact details or visitor IDs", asy
     calc: { lang: "en", returning: "n", year: "2026", region: "nyc", employer: "agency", status: "bad" },
     copy: { lang: "en", status: "ok" },
     guide: { lang: "en", target: "minimum" },
-    out: { lang: "en", prog: "some-program", kind: "tel" }
+    out: { lang: "en", prog: "some-program", kind: "tel" },
+    train: { lang: "es", from: "/es/pay/overtime/" }
   };
   for (const e of Object.keys(SCHEMA)) {
     const ev = sanitize({ e, ...bad, ...legit[e] });
@@ -122,4 +123,12 @@ test("no event type stores work dates, pay, contact details or visitor IDs", asy
   const r = computeWeek({ ...input }, R26);
   const text = JSON.stringify(calcEvent(r, input, { lang: "en", returning: "n", year: 2026 }));
   assert.ok(!/\d{4}-\d{2}-\d{2}/.test(text), "no ISO date");
+});
+
+test("training link event: language and pay guide page only", () => {
+  assert.deepEqual(sanitize({ e: "train", lang: "zh", from: "/zh/pay/", visitorId: "x" }), { e: "train", lang: "zh", from: "/zh/pay/" });
+  assert.deepEqual(sanitize({ e: "train", lang: "en", from: "/pay/minimum-wage-2027/" }), { e: "train", lang: "en", from: "/pay/minimum-wage-2027/" });
+  for (const bad of ["/cdpap/help/", "/", "/pay/?q=1", "/fr/pay/", "https://evil.example/pay/", "/pay/ana@example.com"]) {
+    assert.equal(sanitize({ e: "train", lang: "en", from: bad }).from, undefined, bad);
+  }
 });

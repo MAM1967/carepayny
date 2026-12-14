@@ -31,6 +31,7 @@
   "guide.pages": "Страницы справочника CDPAP",
   "guide.pay.name": "Справочник по оплате ухода на дому",
   "guide.pay.pages": "Страницы справочника по оплате ухода на дому",
+  "guide.pay.training.html": "Хотите стать помощником по домашнему медицинскому уходу (home health aide, HHA)? <a href=\"{programsUrl}\">Найдите одобренные программы обучения рядом с вами.</a>",
   "guide.training.name": "Обучение и требования",
   "guide.training.pages": "Страницы об обучении и требованиях",
   "guide.lastChecked": "Последняя проверка:",
