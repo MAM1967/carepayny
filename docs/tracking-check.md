@@ -39,7 +39,8 @@ The stored rows are kept in `tests/fixtures/phase1-trace.json`. `tests/report.te
 2. **The "one training-directory view" in the Nov 27 to Dec 13 export was not the directory.** It was `/zh/training/` (the training guide page). The directory, `/training/programs/`, had 0 recorded views in that window. Its last recorded views were Nov 16 and Nov 17 (1 each).
 3. **Visits did not match the export.** For Nov 27 to Dec 13 (New York time), Web Analytics shows 130 visits: 110 on carepayny.com and 20 on test hosts. The export said 89. The source of 89 is unknown. The report now names its source and counts carepayny.com only.
 4. **An unexplained burst on Nov 18.** 774 map taps were stored between 02:00 and 03:17 UTC, before the known scraper window (Nov 20 19:55 UTC to the PR #44 deploy: https://github.com/MAM1967/carepayny/pull/44). It is outside every report window so far. The owner can decide whether to add it to `OUT_EXCLUSIONS` in `src/lib/report.js`.
-5. **The directory is English only.** Phase 2's "link to the matching directory locale" needs a decision: link every language to the English directory, or translate it first.
+5. **The directory exists in all four languages** (`/training/programs/`, `/es/`, `/zh/` and `/ru/training/programs/`; correction from Robin's QA, Dec 14). Phase 2 links stay language-matched. The report counts a view of any of the four as a directory view.
+6. **Training demand is still unmeasured.** The directory has had no recorded views since Nov 17, and every program tap so far was a scraper or a test. There is no baseline yet to judge whether pay readers want training.
 
 ## The weekly report
 
@@ -48,6 +49,7 @@ The stored rows are kept in `tests/fixtures/phase1-trace.json`. `tests/report.te
 - Visits come from Cloudflare Web Analytics, carepayny.com only. Everything else comes from our event counter, so directory views and taps share one source.
 - Taps per 100 directory views shows the numerator and the denominator.
 - A count is 0 only when its query worked. A failed query, Search Console and active Resend subscribers show "unavailable" unless the owner supplies the number (`--search-console-clicks`, `--search-console-impressions`, `--resend-active`).
+- Bad input stops the script before it calls Cloudflare (exit code 2): a count that is blank, missing or not a whole number; only one of `--from` and `--to`; a date that is not a real YYYY-MM-DD date; `--from` after `--to`; unknown or repeated options. `0` stays 0. With no dates, the report covers the last full Monday-Sunday week in New York. `tests/report-cli.test.js` runs the script for each case.
 - Known scraper rows are left out of tap totals.
 - `--dataset carepayny_events_preview` reports on test traffic only.
 

@@ -52,6 +52,56 @@ export function lastFullWeek(now = new Date()) {
   return { from: addDays(thisMonday, -7), to: addDays(thisMonday, -1) };
 }
 
+/** True for a real calendar date written YYYY-MM-DD (no Feb 30). */
+export function isDate(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + "T12:00:00Z");
+  return !isNaN(d) && d.toISOString().slice(0, 10) === s;
+}
+
+const COUNT_FLAGS = { "search-console-clicks": "searchConsoleClicks", "search-console-impressions": "searchConsoleImpressions", "resend-active": "resendActive" };
+const VALUE_FLAGS = ["from", "to", "dataset", ...Object.keys(COUNT_FLAGS)];
+const SWITCHES = ["json"];
+
+/**
+ * Read the command line. Throws an Error with a plain message on any bad input, so a
+ * mistake never turns into a wrong number in the report:
+ * - a count flag needs a whole number 0 or more ("0" stays 0); blank, missing or other values are errors;
+ *   a count flag left out entirely is reported "unavailable";
+ * - give both --from and --to, or neither (then: last full Monday-Sunday week); dates must be
+ *   real YYYY-MM-DD dates and --from must not be after --to;
+ * - unknown flags and repeated flags are errors.
+ */
+export function parseCli(argv, now = new Date()) {
+  const o = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) throw new Error(`Unexpected argument: ${a}`);
+    const k = a.slice(2);
+    if (k in o) throw new Error(`--${k} was given twice`);
+    if (SWITCHES.includes(k)) { o[k] = true; continue; }
+    if (!VALUE_FLAGS.includes(k)) throw new Error(`Unknown option: --${k}`);
+    const v = argv[i + 1];
+    if (v === undefined || v.startsWith("--")) throw new Error(`--${k} needs a value`);
+    o[k] = v; i++;
+  }
+  const manual = {};
+  for (const [flag, key] of Object.entries(COUNT_FLAGS)) {
+    if (!(flag in o)) continue;
+    if (!/^\d+$/.test(o[flag])) throw new Error(`--${flag} must be a whole number 0 or more, not "${o[flag]}"`);
+    manual[key] = Number(o[flag]);
+  }
+  if (("from" in o) !== ("to" in o)) throw new Error("Give both --from and --to, or neither");
+  let week;
+  if ("from" in o) {
+    for (const k of ["from", "to"]) if (!isDate(o[k])) throw new Error(`--${k} must be a real date written YYYY-MM-DD, not "${o[k]}"`);
+    if (o.from > o.to) throw new Error(`--from (${o.from}) is after --to (${o.to})`);
+    week = { from: o.from, to: o.to };
+  } else week = lastFullWeek(now);
+  if ("dataset" in o && !/^carepayny_events(_preview)?$/.test(o.dataset)) throw new Error(`--dataset must be carepayny_events or carepayny_events_preview`);
+  return { week, dataset: o.dataset || "carepayny_events", manual, json: !!o.json };
+}
+
 /** Window in UTC for the API calls: [start, end). `to` is inclusive in New York time. */
 export function windowUtc({ from, to }) {
   return { start: nyMidnightUtc(from), end: nyMidnightUtc(addDays(to, 1)) };
@@ -114,7 +164,7 @@ export function buildReport({ from, to, dataset, eventRows, visitGroups, manual 
     value: directoryViews > 0 ? Math.round((taps.total / directoryViews) * 1000) / 10 : "n/a (no directory views)"
   };
   const v = Array.isArray(visitGroups) ? sumVisits(visitGroups) : null;
-  const num = (x) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : UNAVAILABLE);
+  const num = (x) => (Number.isInteger(x) && x >= 0 ? x : UNAVAILABLE);
   return {
     week: { from, to, timeZone: TZ },
     dataset,

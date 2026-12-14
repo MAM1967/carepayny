@@ -4,38 +4,28 @@
 //   CF_API_TOKEN=... CF_ACCOUNT_ID=... node scripts/weekly-report.mjs [options]
 //
 // Options:
-//   --from YYYY-MM-DD --to YYYY-MM-DD   New York dates, both inclusive (default: last full Mon-Sun week)
+//   --from YYYY-MM-DD --to YYYY-MM-DD   New York dates, both inclusive. Give both or neither
+//                                       (neither: the last full Monday-Sunday week).
 //   --dataset NAME                      carepayny_events (default) or carepayny_events_preview for tests
 //   --search-console-clicks N --search-console-impressions N --resend-active N
-//                                       figures the owner supplies; otherwise "unavailable"
+//                                       whole numbers the owner supplies; left out = "unavailable"
 //   --json                              print JSON instead of Markdown
 //
+// Bad options stop the script with exit code 2 before any network call.
 // The token needs Account Analytics: Read. Logic lives in src/lib/report.js.
-import { buildReport, toMarkdown, eventsSql, windowUtc, lastFullWeek, VISITS_QUERY } from "../src/lib/report.js";
+import { buildReport, toMarkdown, eventsSql, windowUtc, parseCli, VISITS_QUERY } from "../src/lib/report.js";
 
 const SITE_TAG = "9a547300e2024b4a96489a155716f67f"; // Web Analytics site for carepayny.com
 const API = "https://api.cloudflare.com/client/v4";
 
-function args(argv) {
-  const o = {};
-  for (let i = 0; i < argv.length; i++) {
-    const k = argv[i];
-    if (!k.startsWith("--")) continue;
-    const next = argv[i + 1];
-    if (next === undefined || next.startsWith("--")) o[k.slice(2)] = true;
-    else { o[k.slice(2)] = next; i++; }
-  }
-  return o;
-}
-
-const numOrUndef = (x) => (x === undefined ? undefined : Number(x));
-
 async function main() {
-  const a = args(process.argv.slice(2));
+  let opts;
+  try { opts = parseCli(process.argv.slice(2)); }
+  catch (e) { console.error(`Error: ${e.message}`); process.exit(2); }
+  const { week, dataset, manual } = opts;
+
   const token = process.env.CF_API_TOKEN, account = process.env.CF_ACCOUNT_ID;
-  if (!token || !account) { console.error("Set CF_API_TOKEN and CF_ACCOUNT_ID."); process.exit(2); }
-  const week = a.from && a.to ? { from: a.from, to: a.to } : lastFullWeek();
-  const dataset = a.dataset || "carepayny_events";
+  if (!token || !account) { console.error("Error: set CF_API_TOKEN and CF_ACCOUNT_ID."); process.exit(2); }
   const { start, end } = windowUtc(week);
   const headers = { Authorization: `Bearer ${token}` };
 
@@ -61,15 +51,8 @@ async function main() {
     visitGroups = body.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups;
   } catch (e) { console.error("Visits unavailable:", e.message); }
 
-  const report = buildReport({
-    ...week, dataset, eventRows, visitGroups,
-    manual: {
-      searchConsoleClicks: numOrUndef(a["search-console-clicks"]),
-      searchConsoleImpressions: numOrUndef(a["search-console-impressions"]),
-      resendActive: numOrUndef(a["resend-active"])
-    }
-  });
-  console.log(a.json ? JSON.stringify(report, null, 2) : toMarkdown(report));
+  const report = buildReport({ ...week, dataset, eventRows, visitGroups, manual });
+  console.log(opts.json ? JSON.stringify(report, null, 2) : toMarkdown(report));
 }
 
 main();
