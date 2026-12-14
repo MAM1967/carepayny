@@ -71,7 +71,7 @@
   "calc.badge": "Reglas vigentes desde el {date}",
   "calc.h1": "¿Me pagan bien?",
   "calc.intro": "Para asistentes de cuidado en el hogar, asistentes de salud en el hogar y cuidadores de CDPAP en Nueva York. Conteste unas preguntas sobre una semana de trabajo y vea lo que la ley dice que le deben pagar. Nada de lo que escribe se guarda ni se envía a ningún lugar.",
-  "calc.upcoming": "Las nuevas tarifas empiezan el {date}: el mínimo de los asistentes de cuidado en el hogar sube a {nyc} por hora en la Ciudad de Nueva York, Long Island y Westchester, y a {rest} en el resto del estado. Esta calculadora las usa desde ese día.",
+  "calc.upcoming": "Las nuevas tarifas empiezan el {date}: el mínimo de los asistentes de cuidado en el hogar sube a {nyc} por hora en la Ciudad de Nueva York, Long Island y Westchester, y a {rest} en el resto del estado. Esta calculadora las usa para el trabajo hecho desde ese día.",
   "calc.upcoming.link": "Qué cambia",
 
   "calc.q1.legend": "1. ¿Dónde trabaja?",
@@ -89,6 +89,10 @@
   "calc.medicaid.hint": "La mayoría de los casos de agencias en NYC son de Medicaid, muchas veces por medio de un plan de cuidado administrado a largo plazo.",
 
   "calc.q3.legend": "3. Su pago y sus horas esta semana",
+  "calc.week": "Primer día de la semana de trabajo",
+  "calc.week.hint": "Semana revisada: {range}. Las tarifas dependen de los días trabajados, no de la fecha de hoy.",
+  "calc.week.missing": "Elija el primer día de la semana que trabajó.",
+  "calc.week.tooEarly": "Esta calculadora solo cubre el trabajo desde el {date} en adelante.",
   "calc.rate": "Tarifa por hora",
   "calc.regularHours": "Horas regulares",
   "calc.regularHours.hint": "Sin contar los turnos de 24 horas",
@@ -111,6 +115,7 @@
   "calc.copyBlocked": "Su navegador no permitió copiar. Seleccione los números de arriba y cópielos a mano.",
   "calc.bar.amount": "Le deben pagar {amount} esta semana",
   "calc.bar.details": "Ver detalles",
+  "calc.bar.split": "No hay un solo resultado para esta semana",
 
   "status.ok": "Parece correcto",
   "status.check": "Vale la pena revisar",
@@ -118,8 +123,12 @@
   "status.ok.sub": "Según lo que escribió, su pago cumple con los mínimos de Nueva York.",
   "status.check.sub": "Su tarifa por hora es legal. Algunos puntos de abajo pueden afectar su pago.",
   "status.bad.sub": "Según lo que escribió, es posible que le deban más. Más detalles abajo.",
+  "status.split": "Esta semana tiene dos salarios mínimos",
+  "status.split.sub": "Algunos días de esta semana son antes del {date} y otros son ese día o después. Esta calculadora no puede dar un solo resultado para una semana así.",
 
   "row.minRate": "Salario mínimo por hora para usted",
+  "row.minBefore": "Salario mínimo por hora antes del {date}",
+  "row.minFrom": "Salario mínimo por hora desde el {date}",
   "row.ppl": "Pago base de PPL para CDPAP aquí",
   "row.hours": "Horas que le deben pagar",
   "row.hoursValue": "{n} h",
@@ -137,6 +146,7 @@
   "flag.shiftsMissed": "En {count} de sus turnos de 24 horas no tuvo los descansos que exige la ley. Por eso le deben pagar más de 13 horas en esos turnos (hasta las 24). Contamos {hours} horas pagadas por sus turnos de 24 horas.",
   "flag.shiftsOk": "Los turnos de 24 horas se pueden pagar como 13 horas solo si de verdad tuvo 8 horas para dormir (5 de ellas sin interrupción) y 3 horas de descanso para comer. Si lo despertaron o trabajó durante las comidas, cambie las respuestas de arriba.",
   "flag.rateShort": "Su tarifa por hora ({rate}) está {short} por hora por debajo del mínimo de {min} que le corresponde.",
+  "flag.weekSplit": "Un nuevo salario mínimo empezó el {date}. El trabajo antes del {date} tiene un mínimo de {before} por hora. El trabajo desde el {date} tiene un mínimo de {after} por hora. Como esta semana tiene los dos, la calculadora no muestra un total ni dice si el pago es correcto.",
   "flag.pplShort": "PPL dice que su pago base para CDPAP es {ppl} por hora cuando la persona que usted cuida vive en {region} (desde el {date}). La tarifa que escribió es {short} menos que eso.",
   "flag.stubShort": "Su talón de pago muestra {entered}, unos {diff} menos de lo que esperaríamos por estas horas.",
   "flag.wageParity.yes": "Como su trabajo lo paga Medicaid en {region}, su empleador debe darle al menos {total} por hora en pago total y beneficios. Con su tarifa, eso es {gap} por hora en beneficios (como seguro médico o tiempo libre pagado) o en dinero extra. El aviso de Paridad Salarial (Wage Parity) de su empleador muestra cómo lo cumple.",
@@ -149,6 +159,7 @@
   "flagLink.ppl": "Tarifas de pago de CDPAP",
 
   "summary.title": "Revisión de pago de cuidado en el hogar (reglas de NY {version})",
+  "summary.week": "Semana: {range}",
   "summary.status": "Estado: {status}",
   "summary.footer": "Solo es un cálculo aproximado, no asesoría legal.",
 

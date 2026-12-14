@@ -2,7 +2,7 @@
 // Each flag has a `code` and `params` so the page can show it in any language
 // (src/i18n/ui/<lang>.json, keys "flag.<code>"); `text` is the English version.
 // Runs in the browser (bundled by Astro) and in Node (tests).
-import { RULES } from "../data/rules.js";
+import { RULES, checkWeek } from "../data/rules.js";
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const money = (n) => "$" + n.toFixed(2);
@@ -110,4 +110,19 @@ export function computeWeek(i, R = RULES) {
     minRate, pplRate, pplShort, isHCA, medicaid, regularHours, liveInHours, totalHours, threshold, otHours, straightHours,
     payRate, expectedGross, legalFloorGross, rateShort, wp, stub, flags, status, region: i.region, regionLabel: reg.label
   };
+}
+
+/**
+ * Check one work week and, only if the week is valid, calculate it.
+ * The week decides the rules (not today's date). Returns one of:
+ *   { error: "missingWeek" | "beforeSupported" }   no result, no verdict
+ *   { split: true, week, result }                   week crosses a rate change: hours only, no verdict
+ *   { split: false, week, result }                  normal result
+ * In a split week, `result` uses the later rules only for hours and overtime hours.
+ */
+export function computeForWeek(start, i) {
+  const c = checkWeek(start);
+  if (!c.ok) return { error: c.error, week: c.week || null };
+  const week = c.week;
+  return { split: week.split, week, result: computeWeek(i, week.split ? week.after : week.rules) };
 }

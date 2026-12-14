@@ -245,3 +245,93 @@ test("2027 raise tokens: $0.35 an hour, $14.00 for a 40-hour week, in every regi
   assert.equal(TOKENS["2027.proposed.min.rest"], "$19.30");
   assert.equal(TOKENS["2027.wp.nyc.total"], "$22.54");
 });
+
+// --- December 14, 2026: the calculator uses the week worked, not the day it is opened ---
+test("rulesForWeek: Dec 20-26, 2026 uses 2026 rules; NYC non-Medicaid, 40 hrs at $19.65 = $786 floor", async () => {
+  const { rulesForWeek } = await import("../src/data/rules.js");
+  const wk = rulesForWeek(new Date(2026, 11, 20));
+  assert.equal(wk.split, false);
+  assert.equal(wk.rules.version, R26.version);
+  const r = computeWeek({ region: "nyc", employer: "agency", medicaid: "no", rate: 19.65, regularHours: 40 }, wk.rules);
+  assert.equal(r.legalFloorGross, 786);
+  assert.equal(r.expectedGross, 786);
+  assert.equal(r.status, "ok");
+});
+
+test("rulesForWeek: Jan 3-9, 2027 uses 2027 rules; same inputs = $800 floor, $0.35 short", async () => {
+  const { rulesForWeek } = await import("../src/data/rules.js");
+  const wk = rulesForWeek(new Date(2027, 0, 3));
+  assert.equal(wk.split, false);
+  assert.equal(wk.rules.version, R27.version);
+  const r = computeWeek({ region: "nyc", employer: "agency", medicaid: "no", rate: 19.65, regularHours: 40 }, wk.rules);
+  assert.equal(r.legalFloorGross, 800);
+  assert.equal(r.rateShort, 0.35);
+  assert.equal(r.status, "bad");
+});
+
+test("rulesForWeek: Dec 27, 2026 - Jan 2, 2027 crosses January 1 and has no single rule set", async () => {
+  const { rulesForWeek } = await import("../src/data/rules.js");
+  const wk = rulesForWeek(new Date(2026, 11, 27));
+  assert.equal(wk.split, true);
+  assert.equal(wk.rules, null);
+  assert.equal(wk.before.version, R26.version);
+  assert.equal(wk.after.version, R27.version);
+  assert.equal(wk.end.getDate(), 2);
+  // Any start day whose 7 days include Dec 31 and Jan 1 is split; Dec 25 (ends Dec 31) and Jan 1 are not.
+  assert.equal(rulesForWeek(new Date(2026, 11, 26)).split, true);
+  assert.equal(rulesForWeek(new Date(2026, 11, 25)).split, false);
+  assert.equal(rulesForWeek(new Date(2027, 0, 1)).split, false);
+});
+
+// --- December 14, 2026: the week is checked before any pay is calculated ---
+const nycNoMedicaid = { region: "nyc", employer: "agency", medicaid: "no", rate: 19.65, regularHours: 40 };
+
+test("SUPPORTED_FROM comes from the earliest rule set (January 1, 2026)", async () => {
+  const { SUPPORTED_FROM, RULESETS } = await import("../src/data/rules.js");
+  assert.equal(SUPPORTED_FROM, RULESETS[0].startsOn);
+  assert.equal(SUPPORTED_FROM, "2026-01-01");
+});
+
+test("cleared date after a valid result: no result, no default week", async () => {
+  const { computeForWeek } = await import("../src/lib/calc.js");
+  const ok = computeForWeek(new Date(2026, 11, 20), nycNoMedicaid);
+  assert.equal(ok.result.expectedGross, 786);
+  for (const cleared of [null, undefined, new Date("not a date")]) {
+    const out = computeForWeek(cleared, nycNoMedicaid);
+    assert.equal(out.error, "missingWeek");
+    assert.equal(out.result, undefined);
+    assert.equal(out.week, null);
+  }
+});
+
+test("a week entirely in 2025 has no result", async () => {
+  const { computeForWeek } = await import("../src/lib/calc.js");
+  const out = computeForWeek(new Date(2025, 5, 1), nycNoMedicaid);
+  assert.equal(out.error, "beforeSupported");
+  assert.equal(out.result, undefined);
+});
+
+test("Dec 28, 2025 - Jan 3, 2026 has days before 2026: no result, not a 2026 result", async () => {
+  const { computeForWeek } = await import("../src/lib/calc.js");
+  const out = computeForWeek(new Date(2025, 11, 28), nycNoMedicaid);
+  assert.equal(out.error, "beforeSupported");
+  assert.equal(out.result, undefined);
+  assert.equal(out.week.end.getFullYear(), 2026);
+  // Dec 31, 2025 start is still too early; Jan 1, 2026 start is fine.
+  assert.equal(computeForWeek(new Date(2025, 11, 31), nycNoMedicaid).error, "beforeSupported");
+  assert.equal(computeForWeek(new Date(2026, 0, 1), nycNoMedicaid).result.minRate, 19.65);
+});
+
+test("after an invalid week, a valid week gives its result again; existing weeks unchanged", async () => {
+  const { computeForWeek } = await import("../src/lib/calc.js");
+  assert.equal(computeForWeek(null, nycNoMedicaid).error, "missingWeek");
+  const dec = computeForWeek(new Date(2026, 11, 20), nycNoMedicaid);
+  assert.equal(dec.split, false);
+  assert.equal(dec.result.expectedGross, 786);
+  const jan = computeForWeek(new Date(2027, 0, 3), nycNoMedicaid);
+  assert.equal(jan.result.legalFloorGross, 800);
+  assert.equal(jan.result.status, "bad");
+  const cross = computeForWeek(new Date(2026, 11, 27), nycNoMedicaid);
+  assert.equal(cross.split, true);
+  assert.equal(cross.error, undefined);
+});

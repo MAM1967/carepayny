@@ -77,6 +77,7 @@ input[type=email]:focus-visible { outline: 3px solid var(--accent); outline-offs
 .status.ok { background: var(--ok-bg); border-color: var(--ok); }
 .status.check { background: var(--warn-bg); border-color: var(--warn); }
 .status.bad { background: var(--bad-bg); border-color: var(--bad); }
+.status.split { background: var(--warn-bg); border-color: var(--warn); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 td { padding: 8px 0; border-bottom: 1px dashed var(--line); vertical-align: top; }
 td.v { text-align: right; font-weight: 700; white-space: nowrap; padding-left: 12px; }
@@ -92,6 +93,7 @@ tr.total td { border-bottom: 0; border-top: 2px solid var(--ink); font-size: 1.1
 button { font: 700 1rem var(--font-body); border-radius: 10px; padding: 10px 16px; cursor: pointer; border: 1.5px solid var(--accent); background: var(--accent); color: #fff; }
 button.ghost { background: transparent; color: var(--accent); }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 .small { font-size: .9rem; color: var(--muted); }
 section.info { display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 880px) { section.info { grid-template-columns: 1fr 1fr; } }
@@ -148,6 +150,7 @@ section.info ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
     transition: transform .2s ease;
   }
   .result-bar[data-status="check"] { border-top-color: var(--warn); background: var(--warn-bg); }
+  .result-bar[data-status="split"] { border-top-color: var(--warn); background: var(--warn-bg); }
   .result-bar[data-status="bad"] { border-top-color: var(--bad); background: var(--bad-bg); }
   .result-bar[data-status="ok"] { background: var(--ok-bg); }
   .result-bar.is-hidden { transform: translateY(110%); }

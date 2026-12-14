@@ -35,13 +35,13 @@ export const SCHEMA = {
     shifts24: ONE_OF("0", "1-2", "3-4", "5+"),
     hours: ONE_OF("0-20", "21-40", "41-50", "51-60", "61+"),
     overtime: BOOL,
-    status: ONE_OF("ok", "check", "bad"),
+    status: ONE_OF("ok", "check", "bad", "split"),
     rateGap: ONE_OF("none", "<1", "1-2", "2-3", "3+"),
     wpGap: ONE_OF("na", "none", "<1", "1-2", "2-3", "3+"),
     stub: ONE_OF("none", "match", "short<50", "short50-200", "short200+", "over"),
     flags: (x) => (typeof x === "string" && x.split(",").every((c) => c === "" || FLAG_CODES.includes(c)) ? x : undefined)
   },
-  copy: { lang: LANGS, status: ONE_OF("ok", "check", "bad") },
+  copy: { lang: LANGS, status: ONE_OF("ok", "check", "bad", "split") },
   guide: {
     lang: LANGS,
     target: ONE_OF("directHire", "shifts", "minimum", "ppl", "overtime", "wageParity")
@@ -81,8 +81,24 @@ export function stubBand(stub, expected) {
   return d < 50 ? "short<50" : d <= 200 ? "short50-200" : "short200+";
 }
 
-/** Build the calc event from the calculator's result. No exact amounts. */
-export function calcEvent(r, input, { lang, returning, year }) {
+/**
+ * Build the calc event from the calculator's result. No exact amounts, and no
+ * work dates: only the rules year used. A week that crosses a rate change
+ * (`split`) gets status "split", no year and no rate, gap, stub or flag result.
+ */
+export function calcEvent(r, input, { lang, returning, year, split = false }) {
+  if (split) {
+    return sanitize({
+      e: "calc", lang, returning,
+      region: r.region, employer: input.employer,
+      medicaid: input.employer === "agency" ? input.medicaid : "na",
+      livesIn: input.livesIn ? "y" : "n",
+      shifts24: shiftsBand(input.shifts24),
+      hours: hoursBand(r.totalHours),
+      overtime: r.otHours > 0 ? "y" : "n",
+      status: "split"
+    });
+  }
   const flags = r.flags.map((f) => f.code);
   if (r.wp && !r.wp.coveredInCash) flags.push("wageParity");
   if (r.otHours > 0) flags.push("overtime");

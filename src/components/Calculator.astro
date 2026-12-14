@@ -1,6 +1,6 @@
 ---
 // The pay calculator, in any site language. All text comes from src/i18n/ui/<lang>.json.
-import { RULES } from "../data/rules.js";
+import { RULES, SUPPORTED_FROM } from "../data/rules.js";
 import { UI, t as tFor, guidePath, dateFor } from "../i18n/index.js";
 import { LOCALES, DEFAULT_LOCALE, localizePath } from "../i18n/locales.js";
 import { fmt } from "../i18n/format.js";
@@ -62,6 +62,11 @@ const html = (key: string, vars = {}) => fmt(strings[key], vars);
 
       <fieldset>
         <legend>{t("calc.q3.legend")}</legend>
+        <div class="field">
+          <label class="q" for="weekStart">{t("calc.week")}</label>
+          <input type="date" id="weekStart" min={SUPPORTED_FROM}>
+          <p class="hint" id="weekHint"></p>
+        </div>
         <div class="row">
           <div class="field">
             <label class="q" for="rate">{t("calc.rate")}</label>
@@ -135,14 +140,14 @@ const html = (key: string, vars = {}) => fmt(strings[key], vars);
       </ul>
     </div>
     <div class="card">
-      <h3>{t("calc.rules.h3", { year })}</h3>
+      <h3 id="rulesH3">{t("calc.rules.h3", { year })}</h3>
       <ul id="rulesList"></ul>
       <p class="small">{t("calc.rules.note")}</p>
     </div>
   </section>
   <section class="card">
     <h3>{t("calc.sources.h3")}</h3>
-    <ul>
+    <ul id="sourcesList">
       {RULES.sources.map((s) => <li><a href={s.url}>{s.label}</a></li>)}
     </ul>
   </section>
@@ -157,8 +162,8 @@ const html = (key: string, vars = {}) => fmt(strings[key], vars);
 <script type="application/json" id="calcI18n" set:html={JSON.stringify(pageData)} />
 
 <script>
-import { computeWeek } from "../lib/calc.js";
-import { RULES, upcomingRules } from "../data/rules.js";
+import { computeForWeek } from "../lib/calc.js";
+import { upcomingRules, SUPPORTED_FROM } from "../data/rules.js";
 import { makeT, localDate } from "../i18n/format.js";
 import { calcEvent, sanitize, send, returningFlag } from "../lib/events.js";
 
@@ -182,22 +187,60 @@ let lastSummary = "";
 
 // Anonymous counting (src/lib/events.js): only coarse categories are sent, never the numbers typed.
 const LANG = (document.documentElement.lang || "en").slice(0, 2);
-const YEAR = RULES.version.slice(0, 4);
 let lastStatus = "ok", lastEventKey = "", sentCount = 0, eventTimer = 0;
 // The form opens with sample answers and shows a result right away. Count a result
 // only after the person changes an answer, so a page load alone is never a "calc".
 let edited = false;
-function queueCalcEvent(r, input) {
+function queueCalcEvent(r, input, wk) {
   clearTimeout(eventTimer);
   if (!edited) return; // only the sample answers so far
   if (!(input.rate > 0) || !(r.totalHours > 0)) return; // nothing entered yet
   eventTimer = setTimeout(() => {
-    const ev = calcEvent(r, input, { lang: LANG, returning: returningFlag(), year: YEAR });
+    // Only the rules year (or "split") is sent, never the work dates.
+    const ev = calcEvent(r, input, { lang: LANG, returning: returningFlag(), year: wk.split ? undefined : wk.rules.version.slice(0, 4), split: wk.split });
     const key = JSON.stringify(ev);
     if (!ev || key === lastEventKey || sentCount >= 10) return;
     lastEventKey = key; sentCount++;
     send(ev);
   }, 4000);
+}
+
+// The work week. Pay depends on the days worked, not on today's date.
+// The field opens on the last full Sunday-to-Saturday week; any start day can be picked.
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function defaultWeekStart(today = new Date()) {
+  return new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() - 7);
+}
+// The date as typed, or null. A cleared or partial date is never replaced by the default;
+// the default is filled in only on first load and after "Start over".
+function weekStart() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($("weekStart").value);
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getMonth() === +m[2] - 1 ? d : null;
+}
+const [cy, cm, cd] = SUPPORTED_FROM.split("-").map(Number);
+const supportedFrom = new Date(cy, cm - 1, cd);
+const dayFmt = new Intl.DateTimeFormat(intl, { year: "numeric", month: "short", day: "numeric" });
+const weekRange = (wk) => (dayFmt.formatRange ? dayFmt.formatRange(wk.start, wk.end) : `${dayFmt.format(wk.start)} – ${dayFmt.format(wk.end)}`);
+function setDefaultWeek() { $("weekStart").value = isoDay(defaultWeekStart()); }
+
+// Badge, rules list and sources follow the rules for the chosen week
+// (the later set when a week crosses a rate change).
+let shownRules = null;
+function showRules(R) {
+  if (R === shownRules) return;
+  shownRules = R;
+  $("rulesBadge").textContent = t("calc.badge", { date: localDate(R.effective, intl) });
+  $("rulesH3").textContent = t("calc.rules.h3", { year: R.effective.slice(-4) });
+  const G = R.regions;
+  $("rulesList").innerHTML = [
+    t("calc.rules.minimum", { nyc: money(G.nyc.hcaMin), rest: money(G.rest.hcaMin) }),
+    t("calc.rules.wageParity", { nycTotal: money(G.nyc.wpTotal), nycBenefit: money(G.nyc.wpBenefit), liwTotal: money(G.liw.wpTotal), liwBenefit: money(G.liw.wpBenefit) }),
+    t("calc.rules.shifts"),
+    t("calc.rules.overtime")
+  ].map((x) => `<li>${x}</li>`).join("");
+  $("sourcesList").innerHTML = R.sources.map((s) => `<li><a href="${s.url}">${s.label}</a></li>`).join("");
 }
 
 function render() {
@@ -215,9 +258,20 @@ function render() {
     shifts24: shifts, sleepMissed: Math.floor(num("sleepMissed")), mealsMissed: Math.floor(num("mealsMissed")),
     livesIn: $("livesIn").checked, stubGross: stubRaw === "" ? null : parseFloat(stubRaw)
   };
-  const r = computeWeek(input);
-  lastStatus = r.status;
-  queueCalcEvent(r, input);
+  // The week is checked first (src/lib/calc.js). No valid week, no result.
+  const out = computeForWeek(weekStart(), input);
+  if (out.error) return renderNoWeek(out);
+  const wk = out.week;
+  const range = weekRange(wk);
+  $("weekHint").textContent = t("calc.week.hint", { range });
+  $("copyBtn").disabled = false;
+  showRules(wk.after);
+  // Split week: hours and overtime don't depend on the rate, so they are computed with
+  // the later rules. No rate, total, gap or pay verdict is shown or copied.
+  const r = out.result;
+  lastStatus = wk.split ? "split" : r.status;
+  queueCalcEvent(r, input, wk);
+  if (wk.split) return renderSplit(r, wk, range);
 
   const st = $("status");
   st.className = "status " + r.status;
@@ -249,7 +303,67 @@ function render() {
   $("flags").innerHTML = flags.map((f) => `<li class="${f.level}">${f.text}${linkHtml(f.link)}</li>`).join("");
 
   lastSummary = [
-    t("summary.title", { version: RULES.version }),
+    t("summary.title", { version: wk.rules.version }),
+    t("summary.week", { range }),
+    t("summary.status", { status: headline }),
+    ...rows.map((x) => `${x[0]}: ${x[1]}`),
+    ...flags.map((f) => "- " + f.text),
+    t("summary.footer")
+  ].join("\n");
+}
+
+// No usable week (cleared date, or days before the first rules we have): clear the
+// last result everywhere and show only the message. Nothing to copy, nothing counted.
+function renderNoWeek(out) {
+  clearTimeout(eventTimer);
+  lastStatus = null;
+  lastSummary = "";
+  const msg = out.error === "missingWeek" ? t("calc.week.missing") : t("calc.week.tooEarly", { date: dayFmt.format(supportedFrom) });
+  $("weekHint").textContent = out.week ? t("calc.week.hint", { range: weekRange(out.week) }) : "";
+  const st = $("status");
+  st.className = "status split";
+  st.innerHTML = `<strong>${msg}</strong>`;
+  $("lines").innerHTML = "";
+  $("flags").innerHTML = "";
+  $("resultBar").dataset.status = "split";
+  $("barHeadline").textContent = msg;
+  $("barAmount").textContent = "";
+  $("copyBtn").disabled = true;
+  $("copyMsg").textContent = "";
+}
+
+// A week with days under two rule sets: a clear warning, the two minimums, the hours.
+// No status verdict, no expected pay, no gap, no "you should get" line, here, in the
+// phone result bar or in the copied summary.
+function renderSplit(r, wk, range) {
+  const date = localDate(wk.after.effective, intl);
+  const before = money(wk.before.regions[r.region].hcaMin);
+  const after = money(wk.after.regions[r.region].hcaMin);
+  const headline = t("status.split");
+  const st = $("status");
+  st.className = "status split";
+  st.innerHTML = `<strong>${headline}</strong><span>${t("status.split.sub", { date })}</span>`;
+  $("resultBar").dataset.status = "split";
+  $("barHeadline").textContent = headline;
+  $("barAmount").textContent = t("calc.bar.split");
+
+  const rows = [
+    [t("row.minBefore", { date }), before],
+    [t("row.minFrom", { date }), after],
+    [t("row.hours"), hrs(r.totalHours)]
+  ];
+  if (r.liveInHours) rows.push([t("row.liveIn"), hrs(r.liveInHours)]);
+  rows.push([t("row.ot", { threshold: r.threshold }), hrs(r.otHours), "overtime"]);
+  $("lines").innerHTML = rows.map((x) => `<tr><td>${x[0]}${x[2] ? `<br><span class="small">${linkHtml(x[2])}</span>` : ""}</td><td class="v">${x[1]}</td></tr>`).join("");
+
+  // Only notes that don't depend on the pay rate (24-hour shift breaks) stay.
+  const flags = [{ level: "warn", text: t("flag.weekSplit", { date, before, after }), link: "minimum" }];
+  for (const f of r.flags) if (f.code === "shiftsMissed" || f.code === "shiftsOk") flags.push({ level: f.level, text: flagText(f), link: FLAG_LINK[f.code] });
+  $("flags").innerHTML = flags.map((f) => `<li class="${f.level}">${f.text}${linkHtml(f.link)}</li>`).join("");
+
+  lastSummary = [
+    t("summary.title", { version: `${wk.before.version} / ${wk.after.version}` }),
+    t("summary.week", { range }),
     t("summary.status", { status: headline }),
     ...rows.map((x) => `${x[0]}: ${x[1]}`),
     ...flags.map((f) => "- " + f.text),
@@ -258,14 +372,7 @@ function render() {
 }
 
 function initStatic() {
-  $("rulesBadge").textContent = t("calc.badge", { date: localDate(RULES.effective, intl) });
-  const R = RULES.regions;
-  $("rulesList").innerHTML = [
-    t("calc.rules.minimum", { nyc: money(R.nyc.hcaMin), rest: money(R.rest.hcaMin) }),
-    t("calc.rules.wageParity", { nycTotal: money(R.nyc.wpTotal), nycBenefit: money(R.nyc.wpBenefit), liwTotal: money(R.liw.wpTotal), liwBenefit: money(R.liw.wpBenefit) }),
-    t("calc.rules.shifts"),
-    t("calc.rules.overtime")
-  ].map((x) => `<li>${x}</li>`).join("");
+  setDefaultWeek();
   // In the month before new rates start (for example, December 2026), say so. Figures come from rules.js.
   const next = upcomingRules(new Date());
   if (next) {
@@ -279,11 +386,12 @@ $("f").addEventListener("input", onEdit);
 $("f").addEventListener("change", onEdit);
 $("f").addEventListener("submit", (e) => e.preventDefault());
 $("copyBtn").addEventListener("click", async () => {
+  if (!lastStatus || !lastSummary) return; // no valid week: nothing to copy or count
   send(sanitize({ e: "copy", lang: LANG, status: lastStatus }));
   try { await navigator.clipboard.writeText(lastSummary); $("copyMsg").textContent = t("calc.copied"); }
   catch { $("copyMsg").textContent = t("calc.copyBlocked"); }
 });
-$("resetBtn").addEventListener("click", () => { $("f").reset(); edited = false; $("copyMsg").textContent = ""; render(); });
+$("resetBtn").addEventListener("click", () => { $("f").reset(); setDefaultWeek(); edited = false; $("copyMsg").textContent = ""; render(); });
 
 initStatic();
 $("results").addEventListener("click", (e) => {

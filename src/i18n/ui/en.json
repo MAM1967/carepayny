@@ -71,7 +71,7 @@
   "calc.badge": "Rules in effect since {date}",
   "calc.h1": "Am I being paid right?",
   "calc.intro": "For home care aides, home health aides and CDPAP caregivers in New York. Answer a few questions about one week of work and see what the law says you should be paid. Nothing you type is saved or sent anywhere.",
-  "calc.upcoming": "New rates start {date}: the home care aide minimum goes up to {nyc} an hour in New York City, Long Island and Westchester, and {rest} in the rest of the state. This calculator uses them from that day.",
+  "calc.upcoming": "New rates start {date}: the home care aide minimum goes up to {nyc} an hour in New York City, Long Island and Westchester, and {rest} in the rest of the state. This calculator uses them for work done on or after that day.",
   "calc.upcoming.link": "What changes",
 
   "calc.q1.legend": "1. Where do you work?",
@@ -89,6 +89,10 @@
   "calc.medicaid.hint": "Most agency cases in NYC are Medicaid, often through a managed long-term care plan.",
 
   "calc.q3.legend": "3. Your pay and hours this week",
+  "calc.week": "First day of the work week",
+  "calc.week.hint": "Week checked: {range}. The rates used depend on the days worked, not on today's date.",
+  "calc.week.missing": "Choose the first day of the week you worked.",
+  "calc.week.tooEarly": "This calculator only covers work from {date} onward.",
   "calc.rate": "Hourly rate",
   "calc.regularHours": "Regular hours",
   "calc.regularHours.hint": "Not counting 24-hour shifts",
@@ -111,6 +115,7 @@
   "calc.copyBlocked": "Your browser blocked copying. Select the numbers above and copy them by hand.",
   "calc.bar.amount": "You should get {amount} this week",
   "calc.bar.details": "See details",
+  "calc.bar.split": "No single result for this week",
 
   "status.ok": "Looks right",
   "status.check": "Worth checking",
@@ -118,8 +123,12 @@
   "status.ok.sub": "Based on what you entered, your pay meets New York's minimums.",
   "status.check.sub": "Your hourly rate is legal. Some items below may affect your pay.",
   "status.bad.sub": "Based on what you entered, you may be owed more. More below.",
+  "status.split": "This week has two minimum wages",
+  "status.split.sub": "Some days in this week are before {date} and some are on or after it. This calculator can't give one result for a week like this.",
 
   "row.minRate": "Minimum hourly wage for you",
+  "row.minBefore": "Minimum hourly wage before {date}",
+  "row.minFrom": "Minimum hourly wage from {date}",
   "row.ppl": "PPL's base pay for CDPAP here",
   "row.hours": "Hours you must be paid for",
   "row.hoursValue": "{n} hrs",
@@ -137,6 +146,7 @@
   "flag.shiftsMissed": "On {count} of your 24-hour shifts you didn't get the required breaks, so you must be paid for more than 13 hours on those shifts (up to all 24). We counted {hours} paid hours for your 24-hour shifts.",
   "flag.shiftsOk": "24-hour shifts can be paid as 13 hours only if you actually got 8 hours for sleep (5 of them uninterrupted) and 3 hours of meal breaks. If you were woken up or worked through meals, change the answers above.",
   "flag.rateShort": "Your hourly rate ({rate}) is below the minimum of {min} that applies to you by {short} an hour.",
+  "flag.weekSplit": "A new minimum wage started on {date}. Work before {date} has a minimum of {before} an hour. Work on or after {date} has a minimum of {after} an hour. Because this week has both, the calculator does not show a total or say whether the pay is right.",
   "flag.pplShort": "PPL says its base pay for CDPAP is {ppl} an hour when the person you care for lives in {region} (since {date}). The rate you entered is {short} less than that.",
   "flag.stubShort": "Your pay stub shows {entered}, about {diff} less than we'd expect for these hours.",
   "flag.wageParity.yes": "Because your work is Medicaid-funded in {region}, your employer must give you at least {total} an hour in total pay and benefits. With your rate, that's {gap} an hour in benefits (like health insurance or paid time off) or extra cash. The Wage Parity notice from your employer shows how they meet it.",
@@ -149,6 +159,7 @@
   "flagLink.ppl": "CDPAP pay rates",
 
   "summary.title": "Home care pay check (NY rules {version})",
+  "summary.week": "Week: {range}",
   "summary.status": "Status: {status}",
   "summary.footer": "Estimate only, not legal advice.",
 

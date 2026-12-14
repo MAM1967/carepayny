@@ -71,7 +71,7 @@
   "calc.badge": "自 {date} 起生效的规定",
   "calc.h1": "我的工资对吗？",
   "calc.intro": "适用于纽约的居家护理员、居家保健助理和 CDPAP 照顾者。回答几个关于一周工作的问题，看看法律规定您应得多少工资。您输入的内容不会被保存，也不会被发送到任何地方。",
-  "calc.upcoming": "新的工资标准从{date}开始：居家护理员最低工资在纽约市、长岛和威彻斯特县提高到每小时 {nyc}，在州内其他地区提高到每小时 {rest}。从那天起，本计算器使用新的标准。",
+  "calc.upcoming": "新的工资标准从{date}开始：居家护理员最低工资在纽约市、长岛和威彻斯特县提高到每小时 {nyc}，在州内其他地区提高到每小时 {rest}。从那天起做的工作，本计算器使用新的标准。",
   "calc.upcoming.link": "有什么变化",
 
   "calc.q1.legend": "1. 您在哪里工作？",
@@ -89,6 +89,10 @@
   "calc.medicaid.hint": "纽约市大多数机构个案由 Medicaid 支付，常常是通过管理式长期护理计划。",
 
   "calc.q3.legend": "3. 您这周的工资和工时",
+  "calc.week": "这个工作周的第一天",
+  "calc.week.hint": "核对的周：{range}。使用哪个标准取决于工作的日期，而不是今天的日期。",
+  "calc.week.missing": "请选择您工作的那一周的第一天。",
+  "calc.week.tooEarly": "本计算器只适用于{date}及以后的工作。",
   "calc.rate": "时薪",
   "calc.regularHours": "正常工时",
   "calc.regularHours.hint": "不包括24小时班",
@@ -111,6 +115,7 @@
   "calc.copyBlocked": "您的浏览器不允许复制。可以选中上面的数字，手动复制。",
   "calc.bar.amount": "您这周应得 {amount}",
   "calc.bar.details": "查看详情",
+  "calc.bar.split": "这一周没有单一结果",
 
   "status.ok": "看起来没问题",
   "status.check": "值得核对",
@@ -118,8 +123,12 @@
   "status.ok.sub": "根据您输入的内容，您的工资达到纽约的最低标准。",
   "status.check.sub": "您的时薪合法。下面有些项目可能影响您的工资。",
   "status.bad.sub": "根据您输入的内容，您可能还应得更多。详情见下方。",
+  "status.split": "这一周有两个最低工资标准",
+  "status.split.sub": "这一周有些日子在{date}之前，有些在那天或之后。对于这样的一周，本计算器不能给出一个结果。",
 
   "row.minRate": "适用于您的最低时薪",
+  "row.minBefore": "{date}之前的最低时薪",
+  "row.minFrom": "从{date}起的最低时薪",
   "row.ppl": "PPL 在这里的 CDPAP 基本工资",
   "row.hours": "必须付工资的时数",
   "row.hoursValue": "{n} 小时",
@@ -137,6 +146,7 @@
   "flag.shiftsMissed": "在您的 {count} 个24小时班里，您没有得到规定的休息时间，所以这些班必须付超过13小时的工资（最多24小时）。我们为您的24小时班计算了 {hours} 个带薪小时。",
   "flag.shiftsOk": "只有在您真的得到8小时睡眠时间（其中5小时不被打扰）和3小时用餐休息时，24小时班才可以按13小时付工资。如果您被叫醒，或者用餐时也在工作，可以修改上面的答案。",
   "flag.rateShort": "您的时薪（{rate}）比适用于您的最低工资 {min} 每小时少 {short}。",
+  "flag.weekSplit": "新的最低工资从{date}开始。{date}之前的工作，最低工资是每小时 {before}。{date}当天或之后的工作，最低工资是每小时 {after}。因为这一周两种都有，计算器不显示总额，也不判断工资是否正确。",
   "flag.pplShort": "PPL 说，当您照顾的人住在{region}时，它的 CDPAP 基本工资是每小时 {ppl}（自 {date} 起）。您输入的时薪比这个少 {short}。",
   "flag.stubShort": "您的工资单显示 {entered}，比我们按这些工时预计的金额少大约 {diff}。",
   "flag.wageParity.yes": "因为您的工作由 Medicaid 支付，地点在{region}，您的雇主必须给您每小时至少 {total} 的工资和福利总额。按您的时薪计算，就是每小时 {gap} 的福利（例如医疗保险或带薪休假）或额外现金。雇主给您的工资平价（Wage Parity）通知会说明他们如何达到这个标准。",
@@ -149,6 +159,7 @@
   "flagLink.ppl": "CDPAP 工资标准",
 
   "summary.title": "居家护理工资核对（纽约规定 {version}）",
+  "summary.week": "工作周：{range}",
   "summary.status": "结果：{status}",
   "summary.footer": "仅为估算，不是法律建议。",
 
