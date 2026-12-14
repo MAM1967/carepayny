@@ -108,6 +108,11 @@ test("hand-checked program links: few, first-party, tied to a listed program, ke
     assert.equal(w.origin + w.pathname, u.origin + u.pathname);
     assert.equal(w.searchParams.get("utm_source"), "carepayny");
   }
+  // Three distinct places: never two rows for the same address (the DOH list sometimes spells one
+  // address two ways, e.g. Selfhelp's "520 8th Avenue" and "520 Eighth Avenue").
+  const norm = (p) => `${p.address} ${p.zip}`.toLowerCase().replace(/\beighth\b/g, "8th").replace(/[^a-z0-9]/g, "");
+  assert.equal(new Set(ids.map((id) => norm(byId.get(id)))).size, ids.length, "each hand-checked link is a different place");
+  assert.ok(!webUrl(byId.get("selfhelp-community-services-inc-10018")), "the duplicate Selfhelp Manhattan row stays unlinked");
   // The generated file holds no websites, so a monthly refresh can't add, change or drop these links.
   assert.ok(P.every((p) => p.url === null), "generated list must not carry websites");
   const generated = readFileSync(new URL("../src/data/training-programs.js", import.meta.url), "utf8");
