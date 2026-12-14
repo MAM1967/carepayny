@@ -79,3 +79,14 @@ test("state is only kept for U.S. visitors and only as a two-letter code", () =>
   assert.equal(usState({ country: "US" }), "");
   assert.equal(usState(undefined), "");
 });
+
+test("split-week calc event: status 'split', no year, no rate, gap, stub or flags, no dates", () => {
+  const i = { region: "nyc", employer: "agency", medicaid: "no", rate: 19.65, regularHours: 40, shifts24: 0, livesIn: false, stubGross: 790.12 };
+  const r = computeWeek(i, R26);
+  const ev = calcEvent(r, i, { lang: "es", returning: "y", split: true });
+  assert.equal(ev.status, "split");
+  for (const k of ["year", "rateGap", "wpGap", "stub", "flags"]) assert.ok(!(k in ev), `unexpected ${k}`);
+  const text = JSON.stringify(ev);
+  for (const n of ["19.65", "790", "2026", "2027", "12-27", "Dec", "Jan"]) assert.ok(!text.includes(n), `leaked ${n}`);
+  assert.equal(sanitize({ e: "copy", lang: "en", status: "split" }).status, "split");
+});

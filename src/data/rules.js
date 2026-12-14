@@ -119,6 +119,20 @@ export function rulesFor(date = new Date()) {
 }
 
 /**
+ * Rules for a 7-day work week that starts on `start` (a local Date).
+ * Pay depends on the days worked, not on the day someone opens the calculator.
+ * If the week has days under two rule sets (for example, December 27, 2026 to
+ * January 2, 2027), `split` is true and `rules` is null: no single rate applies.
+ */
+export function rulesForWeek(start = new Date()) {
+  const first = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const end = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 6);
+  const before = rulesFor(first), after = rulesFor(end);
+  const split = before !== after;
+  return { start: first, end, split, rules: split ? null : before, before, after };
+}
+
+/**
  * The next rule set, if it starts within `days` days after `date` (for a "new rates start soon" note).
  * Returns null when nothing new starts in that window.
  */
