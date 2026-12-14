@@ -132,3 +132,16 @@ test("SQL returns the language and page of training-link taps", () => {
   assert.ok(sql.includes("if(blob1 = 'train', blob2, '') AS lang"));
   assert.ok(sql.includes("GROUP BY e, page, kind, lang"));
 });
+
+// Real rows from the Dec 14, 2026 Phase 2 trace: four languages on a phone-size screen (test dataset).
+test("Phase 2 trace: pay guide views, training-link taps by language, directory views and a website tap", () => {
+  const fx = JSON.parse(readFileSync(new URL("./fixtures/phase2-trace.json", import.meta.url)));
+  const r = buildReport({ from: "2026-12-14", to: "2026-12-14", dataset: "carepayny_events_preview", eventRows: fx.rows, visitGroups: null });
+  const s = fx.sentFromBrowser;
+  assert.equal(r.events.payGuideViews, s.payGuideViews);
+  assert.deepEqual(r.events.trainingLinkTaps.byLang, s.train);
+  assert.equal(r.events.trainingLinkTaps.total, 4);
+  assert.deepEqual(Object.keys(r.events.trainingLinkTaps.bySource).sort(), ["/es/pay/overtime/", "/pay/", "/ru/pay/24-hour-shifts/", "/zh/pay/"]);
+  assert.equal(r.events.directoryViews, s.directoryViews);
+  assert.deepEqual(r.events.providerTaps, { tel: 0, map: 0, web: s.web, total: 1 });
+});

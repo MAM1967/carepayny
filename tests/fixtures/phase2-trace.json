@@ -1,0 +1,19 @@
+{
+  "about": "Rows returned by eventsSql() from carepayny_events_preview after the Phase 2 trace on https://training-phase2-pay-link.carepayny.pages.dev, phone-size screen (375 x 812), Dec 14, 2026, 20:04-20:06 UTC. In each language: open a pay guide page, tap the training link (lands on that language's directory). Then one tap on CHCA's hand-checked website link on the Russian directory (navigation blocked in the test tab). The English /pay/ page was opened twice.",
+  "sentFromBrowser": { "payGuideViews": 5, "train": { "en": 1, "es": 1, "zh": 1, "ru": 1 }, "directoryViews": 4, "web": 1 },
+  "rows": [
+    { "e": "view", "page": "/zh/pay/", "kind": "", "lang": "", "n": "1" },
+    { "e": "view", "page": "/pay/", "kind": "", "lang": "", "n": "2" },
+    { "e": "train", "page": "/pay/", "kind": "", "lang": "en", "n": "1" },
+    { "e": "train", "page": "/zh/pay/", "kind": "", "lang": "zh", "n": "1" },
+    { "e": "view", "page": "/zh/training/programs/", "kind": "", "lang": "", "n": "1" },
+    { "e": "view", "page": "/es/pay/overtime/", "kind": "", "lang": "", "n": "1" },
+    { "e": "view", "page": "/ru/pay/24-hour-shifts/", "kind": "", "lang": "", "n": "1" },
+    { "e": "view", "page": "/ru/training/programs/", "kind": "", "lang": "", "n": "1" },
+    { "e": "out", "page": "", "kind": "web", "lang": "", "n": "1" },
+    { "e": "train", "page": "/ru/pay/24-hour-shifts/", "kind": "", "lang": "ru", "n": "1" },
+    { "e": "view", "page": "/es/training/programs/", "kind": "", "lang": "", "n": "1" },
+    { "e": "train", "page": "/es/pay/overtime/", "kind": "", "lang": "es", "n": "1" },
+    { "e": "view", "page": "/training/programs/", "kind": "", "lang": "", "n": "1" }
+  ]
+}
